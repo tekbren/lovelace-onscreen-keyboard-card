@@ -22,6 +22,21 @@
   var KB_ID = "lovelace-osk";
   if (document.getElementById(KB_ID)) return; // guard against double-injection
 
+  // The resource loads for every device that opens Home Assistant. Phones, tablets,
+  // Macs and non-touch PCs already have a keyboard, so stay out of their way.
+  // To force it on or off for one browser: localStorage.setItem("lovelace-osk", "on" | "off")
+  function wanted() {
+    var forced = null;
+    try { forced = localStorage.getItem(KB_ID); } catch (e) { /* storage blocked */ }
+    if (forced === "on") return true;
+    if (forced === "off") return false;
+    var ua = navigator.userAgent;
+    if (/Android|iPhone|iPad|iPod|Mobile|Macintosh/.test(ua)) return false;
+    if (/Windows/.test(ua) && !navigator.maxTouchPoints) return false;
+    return true;
+  }
+  if (!wanted()) return;
+
   var activeEl = null;
   var hideTimer = null;
   var shift = false;
@@ -58,7 +73,9 @@
     if (tag === "TEXTAREA") return !el.disabled && !el.readOnly;
     if (tag !== "INPUT") return false;
     var t = (el.type || "text").toLowerCase();
-    var bad = ["button", "checkbox", "radio", "range", "color", "hidden", "submit", "file", "image", "reset"];
+    // date and time fields have their own pickers; typing letters into them empties them
+    var bad = ["button", "checkbox", "radio", "range", "color", "hidden", "submit", "file", "image", "reset",
+      "date", "time", "datetime-local", "month", "week"];
     return bad.indexOf(t) === -1 && !el.disabled && !el.readOnly;
   }
 
@@ -109,11 +126,25 @@
 
   function showKeyboard() {
     kb.classList.add("open");
-    if (activeEl && typeof activeEl.scrollIntoView === "function") {
-      setTimeout(function () {
-        activeEl.scrollIntoView({ block: "center", behavior: "smooth" });
-      }, 50);
-    }
+  }
+
+  // Bring a newly chosen field into view, only if the keyboard would cover it.
+  function revealField(el) {
+    setTimeout(function () {
+      if (el !== activeEl || typeof el.scrollIntoView !== "function") return;
+      if (el.getBoundingClientRect().bottom > window.innerHeight - kb.offsetHeight) {
+        el.scrollIntoView({ block: "center", behavior: "smooth" });
+      }
+    }, 50);
+  }
+
+  function selectField(el) {
+    cancelHide();
+    activeEl = el;
+    numericMode = el.type === "number" || el.inputMode === "numeric" || el.inputMode === "decimal";
+    autoCapFirstLetter();
+    showKeyboard();
+    revealField(el);
   }
 
   function hideKeyboard() {
@@ -188,9 +219,22 @@
   kb.appendChild(rowsContainer);
   document.body.appendChild(kb);
 
+  var builtMode = null;
+
   function render() {
-    rowsContainer.innerHTML = "";
     var rows = numericMode ? NUMERIC_ROWS : ALPHA_ROWS;
+    if (builtMode === numericMode) {
+      rows.forEach(function (row, r) {
+        row.forEach(function (k, i) {
+          var label = keyLabel(k);
+          var btn = rowsContainer.children[r].children[i];
+          if (btn.textContent !== label) btn.textContent = label;
+        });
+      });
+      return;
+    }
+    builtMode = numericMode;
+    rowsContainer.innerHTML = "";
     rows.forEach(function (row) {
       var rowEl = document.createElement("div");
       rowEl.className = "kb-row";
@@ -242,12 +286,7 @@
   // be retargeted to the shadow host instead, losing the actual input).
   document.addEventListener("focusin", function (e) {
     var el = e.composedPath()[0];
-    if (isTextInput(el)) {
-      cancelHide();
-      activeEl = el;
-      autoCapFirstLetter();
-      showKeyboard();
-    }
+    if (isTextInput(el)) selectField(el);
   });
 
   document.addEventListener("focusout", function (e) {
@@ -268,15 +307,10 @@
   document.addEventListener("pointerup", function () {
     var el = deepActiveElement();
     if (isTextInput(el)) {
-      cancelHide();
-      // Only re-evaluate auto-cap when focus actually moved to a new field -
-      // this handler also fires on every key tap, and resetting shift here
-      // would cancel the shift key mid-word.
-      if (el !== activeEl) {
-        activeEl = el;
-        autoCapFirstLetter();
-      }
-      showKeyboard();
+      // This also fires on every key tap, so only treat a different field as new:
+      // re-doing it would cancel shift mid-word and re-scroll on each key.
+      if (el !== activeEl) selectField(el);
+      else { cancelHide(); showKeyboard(); }
     }
   });
 })();

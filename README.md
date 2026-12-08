@@ -46,6 +46,9 @@ anything while a text field is actually focused.
 None needed. Once added as a resource it activates dashboard-wide,
 automatically, on any focusable `<input>`/`<textarea>` on the page.
 
+It stays off on phones, tablets, Macs and non-touch PCs, which have keyboards of their own. To force it on or off in one browser:
+`localStorage.setItem("lovelace-osk", "on")` (or `"off"`), then reload. Date and time fields are left to their own pickers.
+
 ## Notes
 
 - Layout/sizing was tuned for a 1080×1920 portrait touch panel. If your
