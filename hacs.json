@@ -1,6 +1,5 @@
 {
-  "name": "On-Screen Keyboard Card",
+  "name": "On-Screen Keyboard",
   "filename": "onscreen-keyboard-card.js",
-  "content_in_root": true,
-  "render_readme": true
+  "content_in_root": true
 }

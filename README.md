@@ -1,61 +1,39 @@
-# Lovelace On-Screen Keyboard
+# On-Screen Keyboard
 
-> **Status: Beta, under active development.** Deployed and being tested on
-> one household kiosk so far — not yet broadly tested across devices/HA
-> versions. Interfaces and behavior may still change before a stable 1.0.
+> **Beta.** Used on one touch kiosk so far; behaviour may change before 1.0.
 
-A dependency-free on-screen keyboard for Home Assistant dashboards on
-touchscreen kiosks (wall tablets, fridge displays, etc.).
+A dependency-free on-screen keyboard for Home Assistant dashboards on touch screens (wall tablets, kiosk PCs).
 
-![Keyboard open over a Home Assistant to-do list field](screenshot.png)
+![The keyboard open under a text field](screenshot.png)
 
-## Why not just use an OS-level virtual keyboard?
-
-Tools like `onboard` or `matchbox-keyboard` rely on the browser exposing a
-full accessibility tree (via AT-SPI on Linux) so they can detect when a text
-field is focused. This has two problems in practice:
-
-- It's a real, constant per-frame rendering cost, paid on every frame
-  regardless of whether anyone is typing.
-- It's fragile — the [Home Assistant community has been asking about this
-  exact problem since 2019](https://community.home-assistant.io/t/virtual-keyboard-for-chrome-in-kiosk-mode-on-raspberry/95975)
-  with no reliable resolution; `onboard` and `matchbox-keyboard` are commonly
-  reported as simply not working depending on the Chromium version/kiosk setup.
-
-This card sidesteps the whole problem by living in the page itself. It's a
-single vanilla-JS file with no external dependencies, watching for standard
-`focusin`/`focusout` events (which bubble through shadow DOM boundaries, so
-it works with inputs inside other custom cards too). It only renders/does
-anything while a text field is actually focused.
+It is a **dashboard resource**, not a card: once loaded it appears whenever a text field or text area has focus,
+including fields inside other cards, and does nothing otherwise. It needs no accessibility tree or operating-system
+keyboard, which are costly and unreliable on small kiosk hardware.
 
 ## Install
 
-**Via HACS:**
-1. HACS → Frontend → ⋮ → Custom repositories
-2. Add this repo's URL, category: Dashboard
-3. Install, then add the resource if HACS doesn't do it automatically
-   (Settings → Dashboards → Resources)
+<!-- ha-marketplace:exclude-start -->
+[![Open in Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=tekbren&repository=lovelace-onscreen-keyboard-card&category=plugin)
 
-**Manually:**
-1. Copy `onscreen-keyboard-card.js` into your `config/www/` folder
-2. Settings → Dashboards → Resources → add `/local/onscreen-keyboard-card.js`,
-   type: JavaScript Module
+In **Settings > Marketplace** (HACS on older versions), add `https://github.com/tekbren/lovelace-onscreen-keyboard-card` as a custom repository of type **Dashboard**, then download it.
+
+**By hand:** copy `onscreen-keyboard-card.js` to `config/www/` and add `/local/onscreen-keyboard-card.js` (JavaScript module) under Settings > Dashboards > Resources.
+<!-- ha-marketplace:exclude-end -->
+
+Nothing is added to a view: it works on every dashboard once the resource is loaded.
 
 ## Configuration
 
-None needed. Once added as a resource it activates dashboard-wide,
-automatically, on any focusable `<input>`/`<textarea>` on the page.
+Nothing is required. It stays off on phones, tablets, Macs and non-touch Windows PCs, which have keyboards of their own.
+To force it on or off, or to change the layout, see [docs/configuration.md](docs/configuration.md).
 
-It stays off on phones, tablets, Macs and non-touch PCs, which have keyboards of their own. To force it on or off in one browser:
-`localStorage.setItem("lovelace-osk", "on")` (or `"off"`), then reload. Date and time fields are left to their own pickers.
+## Help
 
-## Notes
+[FAQ and troubleshooting](docs/faq.md) · [Changes](CHANGELOG.md) · [Report a problem](https://github.com/tekbren/lovelace-onscreen-keyboard-card/issues)
 
-- Layout/sizing was tuned for a 1080×1920 portrait touch panel. If your
-  screen is a very different size, the key height/font-size are plain CSS
-  constants near the top of the file — adjust to taste.
-- No configuration options, no build step, no dependencies by design — this
-  solves one specific problem and nothing else.
+## Tests
+
+`node --test test/*.test.mjs` (needs Chrome or Chromium).
 
 ## License
 

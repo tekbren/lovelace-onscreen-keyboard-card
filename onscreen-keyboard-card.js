@@ -1,5 +1,4 @@
 // Lovelace On-Screen Keyboard
-// https://github.com/tekbren/lovelace-onscreen-keyboard-card
 //
 // A pure page-level on-screen keyboard for Home Assistant dashboards on
 // touchscreen kiosks. No dependencies, no build step - a single JS file
@@ -13,7 +12,7 @@
 //
 // Install: add as a dashboard resource (HACS, or manually via
 // Settings -> Dashboards -> Resources -> "/local/onscreen-keyboard-card.js",
-// type: JavaScript Module). Nothing to configure - it activates automatically
+// type: JavaScript Module). Nothing has to be configured - it activates automatically
 // on any focusable <input>/<textarea> anywhere on the page, including inside
 // other custom cards' shadow DOM.
 (function () {
@@ -37,23 +36,35 @@
   }
   if (!wanted()) return;
 
+  // Optional settings for one browser, as JSON in localStorage "lovelace-osk-config" (docs/configuration.md):
+  // keyHeight and fontSize (pixels), autoCapitalise (false turns it off), rows and numericRows (arrays of key arrays).
+  var config = {};
+  try { config = JSON.parse(localStorage.getItem(KB_ID + "-config")) || {}; } catch (e) { /* bad JSON or blocked: defaults */ }
+  function size(value, fallback) { return value >= 20 && value <= 200 ? Number(value) : fallback; }
+  function layout(rows, fallback) {
+    var ok = Array.isArray(rows) && rows.length && rows.every(function (row) {
+      return Array.isArray(row) && row.length && row.every(function (k) { return typeof k === "string" && k; });
+    });
+    return ok ? rows : fallback;
+  }
+
   var activeEl = null;
   var hideTimer = null;
   var shift = false;
   var numericMode = false;
 
-  var ALPHA_ROWS = [
+  var ALPHA_ROWS = layout(config.rows, [
     ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
     ["a", "s", "d", "f", "g", "h", "j", "k", "l"],
     ["⇧", "z", "x", "c", "v", "b", "n", "m", "⌫"],
     ["123", ",", "SPACE", ".", "⏎"]
-  ];
-  var NUMERIC_ROWS = [
+  ]);
+  var NUMERIC_ROWS = layout(config.numericRows, [
     ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
     ["-", "/", ":", ";", "(", ")", "$", "&", "@", '"'],
     ["#", "+", "=", "?", "!", "'", "⌫"],
     ["ABC", ",", "SPACE", ".", "⏎"]
-  ];
+  ]);
 
   // The real focused element, drilling through nested shadow roots -
   // document.activeElement only ever reports the outermost shadow host, so
@@ -153,7 +164,7 @@
 
   function keyLabel(k) {
     if (k === "SPACE") return "";
-    return shift && k.length === 1 && /[a-z]/.test(k) ? k.toUpperCase() : k;
+    return shift && k.length === 1 ? k.toUpperCase() : k;
   }
 
   function handleKey(k) {
@@ -163,7 +174,7 @@
     if (k === "SPACE") { insertText(" "); return; }
     if (k === "123") { numericMode = true; render(); return; }
     if (k === "ABC") { numericMode = false; render(); return; }
-    var ch = shift && /[a-z]/.test(k) ? k.toUpperCase() : k;
+    var ch = shift && k.length === 1 ? k.toUpperCase() : k;
     insertText(ch);
     if (shift) { shift = false; render(); }
   }
@@ -172,7 +183,7 @@
   // empty, so the first character comes out uppercase. handleKey() already
   // clears shift after the next letter, so only that first char is affected.
   function autoCapFirstLetter() {
-    shift = (((activeEl && activeEl.value) || "").length === 0);
+    shift = config.autoCapitalise !== false && (((activeEl && activeEl.value) || "").length === 0);
     render();
   }
 
@@ -196,7 +207,7 @@
     "#" + KB_ID + " .kb-topbar{display:flex;justify-content:flex-end;padding:2px 4px 6px;}",
     "#" + KB_ID + " .kb-hide{color:#9aa0a6;font-size:22px;background:none;border:none;padding:4px 10px;}",
     "#" + KB_ID + " .kb-row{display:flex;gap:6px;margin-bottom:6px;justify-content:center;}",
-    "#" + KB_ID + " button.kb-key{flex:1 1 0;min-width:0;height:74px;font-size:30px;",
+    "#" + KB_ID + " button.kb-key{flex:1 1 0;min-width:0;height:" + size(config.keyHeight, 74) + "px;font-size:" + size(config.fontSize, 30) + "px;",
     "background:#3a3a3f;color:#f1f1f1;border:none;border-radius:8px;",
     "font-family:inherit;-webkit-user-select:none;user-select:none;}",
     "#" + KB_ID + " button.kb-key:active{background:#54545b;}",

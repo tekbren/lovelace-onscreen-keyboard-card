@@ -1,0 +1,36 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Keyboard test</title>
+<input id="name"> <input id="date" type="date"> <input id="count" type="number">
+<pre id="result"></pre>
+<script>
+localStorage.setItem("lovelace-osk", "on");
+if (location.hash === "#custom") localStorage.setItem("lovelace-osk-config", JSON.stringify({ keyHeight: 50, autoCapitalise: false, rows: [["å", "b", "SPACE"]] }));
+</script>
+<script src="../onscreen-keyboard-card.js"></script>
+<script>
+const kb = document.getElementById("lovelace-osk");
+const press = (label) => [...kb.querySelectorAll("button.kb-key")].find((b) => b.textContent === label)
+  .dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true }));
+const out = {};
+const field = document.getElementById("name");
+document.getElementById("date").focus();
+out.dateOpens = kb.classList.contains("open");
+field.focus();
+out.opens = kb.classList.contains("open");
+if (location.hash === "#custom") {
+  press("å"); press("b");
+  out.typed = field.value;
+  out.height = getComputedStyle(kb.querySelector("button.kb-key")).height;
+} else {
+  press("H"); press("i"); press(""); press("y"); press("⌫");
+  out.typed = field.value;
+  press("123"); press("7");
+  out.numeric = field.value;
+  let entered = false;
+  field.addEventListener("keydown", (e) => { entered = e.key === "Enter"; });
+  press("⏎");
+  out.entered = entered;
+}
+document.getElementById("result").textContent = "RESULT" + JSON.stringify(out) + "END";
+</script>
