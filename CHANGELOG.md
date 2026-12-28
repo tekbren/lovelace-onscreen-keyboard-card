@@ -1,6 +1,6 @@
 # Changes
 
-## 1.0.0 (not yet released)
+## 1.1.0 (2026-12-29)
 
 **Before updating:** automatic mode now needs a touch screen on Linux and ChromeOS too. A screen that reports no touch
 has to be set to on: add `?keyboard=on` to its address. If you also installed an older copy by hand, remove that

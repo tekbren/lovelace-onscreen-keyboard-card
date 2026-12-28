@@ -5,7 +5,7 @@
 **It does not appear.** Open any dashboard with `?keyboard=on` added to the address, or add the settings card and read
 what it says. Check the resource is listed under Settings > Dashboards > Resources.
 
-**It stopped appearing after an update to 1.0.0.** Automatic mode now needs a touch screen on every system. If your
+**It stopped appearing after an update to 1.1.0.** Automatic mode now needs a touch screen on every system. If your
 screen does not report touch, choose Always on.
 
 **Do I have to add the card?** No. The resource alone is enough; the card only changes settings.

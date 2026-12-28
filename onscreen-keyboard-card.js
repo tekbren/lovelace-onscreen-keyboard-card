@@ -16,10 +16,10 @@
 (function () {
   "use strict";
 
-  const VERSION = "1.0.0";
+  const VERSION = "1.1.0";
   if (window.__lovelaceOsk) return; // guard against double-loading
   const KB_ID = "lovelace-osk";
-  if (document.getElementById(KB_ID)) { // a copy older than 1.0.0 got here first
+  if (document.getElementById(KB_ID)) { // a copy older than 1.1.0 got here first
     console.warn("onscreen-keyboard-card: an older copy is loaded too; remove its dashboard resource.");
     return;
   }
@@ -549,7 +549,7 @@
     enabled = detect().on;
     if (!enabled) close(true);
     else {
-      // In the page from the start: a copy older than 1.0.0 loading later sees it and stays away.
+      // In the page from the start: a copy older than 1.1.0 loading later sees it and stays away.
       if (!host) { createKeyboard(); document.body.appendChild(host); }
       const el = deepActiveElement();
       if (activeEl && host) { shift = wantsCapital(activeEl); render(); }
