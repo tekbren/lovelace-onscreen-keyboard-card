@@ -26,3 +26,8 @@ jobs:
         with:
           node-version: 22
       - run: node --test test/*.test.mjs
+      - name: A release tag matches the version number
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(sed -n 's/.*const VERSION = "\(.*\)";.*/\1/p' onscreen-keyboard-card.js)
+          case "$GITHUB_REF_NAME" in "v$version"|"v$version"-beta.*) ;; *) exit 1 ;; esac
